@@ -250,22 +250,39 @@ def _cluster_ocr_boxes(raw_items, img_h, min_score=0.62):
     return out
 
 
+_RAPID_READER = None
+_RAPID_API = None
+
+
 class LocalOcrReader:
-    """Free, unlimited offline OCR using rapidocr-onnxruntime (zero API keys)."""
+    """Fast cached offline OCR using rapidocr (Py3.13+) or rapidocr-onnxruntime (Py<=3.12)."""
 
     def __init__(self, min_score=0.62):
+        global _RAPID_READER, _RAPID_API
         self.min_score = min_score
-        try:
-            from rapidocr_onnxruntime import RapidOCR
-        except ImportError as e:
-            raise ScriptError("rapidocr-onnxruntime installed nahi hai: pip install rapidocr-onnxruntime") from e
-        self._ocr = RapidOCR()
+        if _RAPID_READER is None:
+            try:
+                from rapidocr import RapidOCR
+                _RAPID_READER = RapidOCR(params={"Global.use_cls": False})
+                _RAPID_API = "v2"
+            except ImportError:
+                try:
+                    from rapidocr_onnxruntime import RapidOCR
+                    _RAPID_READER = RapidOCR(use_angle_cls=False)
+                    _RAPID_API = "v1"
+                except ImportError as e:
+                    raise ScriptError("rapidocr installed nahi hai: pip install rapidocr onnxruntime") from e
+        self._ocr = _RAPID_READER
 
     def analyse(self, panels, prompt):
         lines = []
         for p in panels:
-            res, _ = self._ocr(str(p.path))
-            for item in _cluster_ocr_boxes(res, p.height, self.min_score):
+            if _RAPID_API == "v2":
+                out = self._ocr(str(p.path))
+                raw = list(zip(out.boxes, out.txts, out.scores)) if (out and out.boxes is not None) else []
+            else:
+                raw, _ = self._ocr(str(p.path))
+            for item in _cluster_ocr_boxes(raw, p.height, self.min_score):
                 item["panel"] = p.index
                 lines.append(item)
         return {"adult": False, "lines": lines}

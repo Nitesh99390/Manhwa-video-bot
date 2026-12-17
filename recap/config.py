@@ -15,7 +15,7 @@ def _float(name, default):
 
 @dataclass
 class Settings:
-    # LLM that reads the panels and writes the script: "gemini" or "stub" (tests only)
+    # Reader: "ocr" (free offline RapidOCR), "gemini", or "stub" (tests only)
     llm_provider: str = field(default_factory=lambda: os.environ.get("LLM_PROVIDER", "ocr"))
     ocr_min_score: float = field(default_factory=lambda: _float("OCR_MIN_SCORE", 0.62))
     gemini_api_key: str = field(default_factory=lambda: os.environ.get("GEMINI_API_KEY", "").strip())
@@ -27,18 +27,22 @@ class Settings:
     mode: str = field(default_factory=lambda: os.environ.get("VIDEO_MODE", "dialogue"))
     include_sfx: bool = field(default_factory=lambda: os.environ.get("INCLUDE_SFX", "0") in ("1", "true", "yes"))
 
-    # Translation: "google" (free), "google_cloud" (key), "none", "stub" (tests only)
+    # Translation: "local_llm" (Qwen GPU), "google" (free), "google_cloud" (key), "none", "stub"
     translate_provider: str = field(default_factory=lambda: os.environ.get("TRANSLATE_PROVIDER", "google"))
+    local_llm_model: str = field(default_factory=lambda: os.environ.get("LOCAL_LLM_MODEL", "Qwen/Qwen2.5-3B-Instruct"))
     translate_source: str = field(default_factory=lambda: os.environ.get("TRANSLATE_SOURCE", "auto"))
     translate_target: str = field(default_factory=lambda: os.environ.get("TRANSLATE_TARGET", "hi"))
     google_translate_key: str = field(default_factory=lambda: os.environ.get("GOOGLE_TRANSLATE_API_KEY", "").strip())
 
-    # Voice: "edge" or "stub" (tests only)
+    # Voice: "chatterbox" (local expressive GPU TTS), "edge", or "stub" (tests only)
     tts_provider: str = field(default_factory=lambda: os.environ.get("TTS_PROVIDER", "edge"))
+    tts_exaggeration: float = field(default_factory=lambda: _float("TTS_EXAGGERATION", 0.7))
+    tts_cfg_weight: float = field(default_factory=lambda: _float("TTS_CFG_WEIGHT", 0.35))
+    voice_ref_audio: str = field(default_factory=lambda: os.environ.get("VOICE_REF_AUDIO", "").strip())
     voice: str = field(default_factory=lambda: os.environ.get("VOICE_MODEL", "hi-IN-SwaraNeural"))
     voice_rate: str = field(default_factory=lambda: os.environ.get("VOICE_RATE", "+0%"))
     tts_proxy: str = field(default_factory=lambda: os.environ.get("TTS_PROXY", "").strip())
-    # Optional second voice for female speakers, e.g. hi-IN-SwaraNeural (empty = Madhur for everyone)
+    # Optional second voice for female speakers, e.g. hi-IN-SwaraNeural
     female_voice: str = field(default_factory=lambda: os.environ.get("FEMALE_VOICE", "").strip())
     tts_concurrency: int = field(default_factory=lambda: _int("TTS_CONCURRENCY", 4))
     segment_gap: float = field(default_factory=lambda: _float("SEGMENT_GAP", 0.35))
@@ -75,5 +79,3 @@ def work_root() -> Path:
     root = Path(os.environ.get("WORK_DIR", "")) if os.environ.get("WORK_DIR") else Path(__file__).resolve().parent.parent / "work"
     root.mkdir(parents=True, exist_ok=True)
     return root
-
-

@@ -95,7 +95,8 @@ async def _dialogue(panels, workdir, settings, say, cancel, reader):
     lines = dlg.lines
     if not lines:
         raise ScriptError("Panels mein koi text nahi mila. Bina text wale chapter ke liye VIDEO_MODE=recap use karo.")
-    await say(f"{len(lines)} lines mili. Google Translate se Hindi kar raha hoon")
+    tr_name = "Local AI (Qwen)" if settings.translate_provider == "local_llm" else "Google Translate"
+    await say(f"{len(lines)} lines mili. {tr_name} se Hindi kar raha hoon")
     hindi = await asyncio.to_thread(translate_all, [l.text for l in lines], settings)
     for line, h in zip(lines, hindi):
         line.hindi = h
