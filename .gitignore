@@ -1,0 +1,13 @@
+.env
+*.session
+*.session-journal
+work/
+venv/
+__pycache__/
+*_work/
+output/
+*.mp4
+*.zip
+.ipynb_checkpoints/
+
+
